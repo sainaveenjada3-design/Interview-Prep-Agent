@@ -9,7 +9,7 @@ A full-stack interview practice app with a React frontend and a FastAPI backend.
 - **Persistent memory:** save chat history, target role, practiced topics, and weak areas in a local SQLite database.
 - **Transcript export:** download the conversation history as a timestamped `.txt` file, including scores and improved answers.
 - **OpenAI-compatible API:** configured for OpenRouter by default; OpenAI, Ollama, and other compatible endpoints can also be used.
-- **Session controls:** revisit sessions, set your target role, and reset stored memory.
+- **Session controls:** revisit sessions, permanently delete individual sessions, set your target role, and reset stored memory.
 
 ## Requirements
 

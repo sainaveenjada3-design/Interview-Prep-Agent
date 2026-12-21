@@ -6,12 +6,14 @@ from pathlib import Path
 from typing import Any
 
 
-DATABASE_PATH = Path(os.getenv("DATABASE_PATH", "./interview_coach.db"))
+def _database_path() -> Path:
+    return Path(os.getenv("DATABASE_PATH", "./interview_coach.db"))
 
 
 def _connect() -> sqlite3.Connection:
-    DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(DATABASE_PATH)
+    database_path = _database_path()
+    database_path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(database_path)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
@@ -88,6 +90,12 @@ def get_session(session_id: int) -> dict[str, Any] | None:
             )
         ]
         return result
+
+
+def delete_session(session_id: int) -> bool:
+    with _connect() as connection:
+        cursor = connection.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
+        return cursor.rowcount > 0
 
 
 def get_context() -> dict[str, Any]:

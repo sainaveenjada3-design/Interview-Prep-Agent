@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Sparkles,
   Target,
+  Trash2,
   X,
 } from "lucide-react";
 
@@ -46,11 +47,14 @@ function App() {
   const [error, setError] = useState("");
   const [showRole, setShowRole] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [deletingSessionId, setDeletingSessionId] = useState(null);
   const endRef = useRef(null);
   const inputRef = useRef(null);
 
   const refreshSessions = useCallback(async () => {
-    setSessions(await api("/api/sessions"));
+    const updatedSessions = await api("/api/sessions");
+    setSessions(updatedSessions);
+    return updatedSessions;
   }, []);
 
   const openSession = useCallback(async (id) => {
@@ -101,6 +105,36 @@ function App() {
     }
   }
 
+  async function deleteSession(item) {
+    if (!window.confirm(`Permanently delete "${item.title}" and all its messages? This cannot be undone.`)) {
+      return;
+    }
+
+    setDeletingSessionId(item.id);
+    setError("");
+    try {
+      await api(`/api/sessions/${item.id}`, { method: "DELETE" });
+      const remainingSessions = await refreshSessions();
+      if (session?.id === item.id) {
+        setSession(null);
+        if (remainingSessions.length) {
+          await openSession(remainingSessions[0].id);
+        } else {
+          const created = await api("/api/sessions", {
+            method: "POST",
+            body: JSON.stringify({}),
+          });
+          setSession({ ...created, messages: [] });
+          await refreshSessions();
+        }
+      }
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      setDeletingSessionId(null);
+    }
+  }
+
   async function saveRole() {
     setSavingRole(true);
     setError("");
@@ -143,10 +177,8 @@ function App() {
           target_role: profile.target_role,
         }),
       });
-      setSession((current) => ({
-        ...current,
-        messages: [...current.messages.filter((message) => message.id !== optimistic.id), result.message],
-      }));
+      const refreshedSession = await api(`/api/sessions/${session.id}`);
+      setSession(refreshedSession);
       setProfile(result.context);
       const updatedSessions = await refreshSessions();
       const updatedSession = updatedSessions.find((item) => item.id === session.id);
@@ -237,17 +269,28 @@ function App() {
           <div className="section-label"><span>YOUR SESSIONS</span><span className="count">{sessions.length}</span></div>
           <div className="session-list">
             {sessions.map((item) => (
-              <button
-                className={`session-item ${session?.id === item.id ? "active" : ""}`}
-                key={item.id}
-                onClick={() => openSession(item.id).catch((reason) => setError(reason.message))}
-              >
-                <MessageSquare size={15} />
-                <span className="session-copy">
-                  <span className="session-title">{item.title}</span>
-                  <span className="session-meta">{item.message_count || 0} messages</span>
-                </span>
-              </button>
+              <div className="session-row" key={item.id}>
+                <button
+                  className={`session-item ${session?.id === item.id ? "active" : ""}`}
+                  onClick={() => openSession(item.id).catch((reason) => setError(reason.message))}
+                >
+                  <MessageSquare size={15} />
+                  <span className="session-copy">
+                    <span className="session-title">{item.title}</span>
+                    <span className="session-meta">{item.message_count || 0} messages</span>
+                  </span>
+                </button>
+                <button
+                  className="delete-session"
+                  type="button"
+                  title={`Delete ${item.title}`}
+                  aria-label={`Permanently delete ${item.title}`}
+                  disabled={deletingSessionId === item.id || (loading && session?.id === item.id)}
+                  onClick={() => deleteSession(item)}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
             ))}
             {!sessions.length && <p className="empty-sidebar">Your practice history will show up here.</p>}
           </div>
@@ -353,6 +396,12 @@ function ChatMessage({ message }) {
       <div className="message-body">
         <div className="message-heading"><strong>{isUser ? "You" : "Coach"}</strong><time>{formatTime(message.created_at)}</time>{feedback?.score != null && <span className="score-pill">{feedback.score}/10</span>}</div>
         <div className="message-content">{message.content}</div>
+        {!isUser && feedback?.agent_actions?.length > 0 && (
+          <div className="weak-spots">
+            <span>AGENT ACTIONS</span>
+            {feedback.agent_actions.map((action) => <span className="weak-tag" key={action}>{action.replaceAll("_", " ")}</span>)}
+          </div>
+        )}
         {feedback?.improved_answer && <div className="feedback-card"><div className="feedback-heading"><Sparkles size={14} /> STRONGER ANSWER</div><p>{feedback.improved_answer}</p></div>}
         {feedback?.weak_areas?.length > 0 && <div className="weak-spots"><span>FOCUS NEXT</span>{feedback.weak_areas.map((area) => <span className="weak-tag" key={area}>{area}</span>)}</div>}
       </div>
