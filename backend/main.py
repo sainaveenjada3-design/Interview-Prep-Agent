@@ -232,6 +232,8 @@ def _coach_prompt(mode: str, topic: str, context: dict[str, Any]) -> str:
     )
     return (
         "You are a rigorous, supportive interview coach. Be specific, candid, encouraging, and concise. "
+        "Format responses as clean Markdown with short paragraphs, useful headings or bullets, and fenced code "
+        "blocks for code examples. Avoid unnecessary walls of text. "
         "Use the conversation history and persistent profile to adapt coaching. Do not invent the user's "
         "experience. You are an action-taking interview agent, not only a chatbot. Use the provided tools "
         "when they improve coaching: retrieve session history, inspect the coaching profile, or update the "

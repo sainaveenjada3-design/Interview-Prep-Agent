@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
 import {
   ArrowDownToLine,
   ArrowUp,
@@ -15,6 +16,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import remarkGfm from "remark-gfm";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
@@ -395,7 +397,13 @@ function ChatMessage({ message }) {
       <div className={`avatar ${isUser ? "user-avatar" : "coach-avatar"}`}>{isUser ? "Y" : <Sparkles size={16} />}</div>
       <div className="message-body">
         <div className="message-heading"><strong>{isUser ? "You" : "Coach"}</strong><time>{formatTime(message.created_at)}</time>{feedback?.score != null && <span className="score-pill">{feedback.score}/10</span>}</div>
-        <div className="message-content">{message.content}</div>
+        <div className={`message-content ${isUser ? "plain-message" : "markdown-message"}`}>
+          {isUser ? (
+            message.content
+          ) : (
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+          )}
+        </div>
         {!isUser && feedback?.agent_actions?.length > 0 && (
           <div className="weak-spots">
             <span>AGENT ACTIONS</span>
