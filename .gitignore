@@ -10,3 +10,4 @@ backend/*.sqlite*
 frontend/node_modules/
 frontend/dist/
 
+interview_coach.db
