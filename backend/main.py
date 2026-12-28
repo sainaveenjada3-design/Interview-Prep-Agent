@@ -10,8 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 ENV_FILE = Path(__file__).resolve().with_name(".env")
-load_dotenv(ENV_FILE, override=True)
-
+load_dotenv(ENV_FILE, override=False)
 import database
 
 database.initialize_database()

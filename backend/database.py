@@ -7,6 +7,9 @@ from typing import Any
 
 
 def _database_path() -> Path:
+    if os.getenv("VERCEL"):
+        return Path("/tmp/interview_coach.db")
+
     return Path(os.getenv("DATABASE_PATH", "./interview_coach.db"))
 
 
