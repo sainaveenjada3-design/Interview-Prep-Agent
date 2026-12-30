@@ -19,19 +19,52 @@ import {
 import remarkGfm from "remark-gfm";
 import CareerPlan from "./CareerPlan.jsx";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.DEV ? "http://localhost:8000" : "");
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV ? "http://localhost:8000" : "")
+).replace(/\/+$/, "");
+
+const BROWSER_TOKEN_KEY = "practice-room-browser-token-v1";
+
+function getBrowserToken() {
+  let token = localStorage.getItem(BROWSER_TOKEN_KEY);
+
+  if (!token || !/^[0-9a-f]{64}$/.test(token)) {
+    const bytes = new Uint8Array(32);
+
+    window.crypto.getRandomValues(bytes);
+
+    token = Array.from(bytes, (byte) =>
+      byte.toString(16).padStart(2, "0")
+    ).join("");
+
+    localStorage.setItem(BROWSER_TOKEN_KEY, token);
+  }
+
+  return token;
+}
 
 async function api(path, options = {}) {
+  const headers = new Headers(options.headers);
+
+  headers.set("Content-Type", "application/json");
+  headers.set("Authorization", `Bearer ${getBrowserToken()}`);
+
   const response = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json", ...options.headers },
-    credentials: "include",
     ...options,
+    headers,
+    credentials: "omit",
+    cache: "no-store",
   });
+
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || `Request failed (${response.status})`);
+
+    throw new Error(
+      body.detail || `Request failed (${response.status})`
+    );
   }
+
   return response.status === 204 ? null : response.json();
 }
 

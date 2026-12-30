@@ -1,6 +1,7 @@
 import json
 import os
-import secrets
+import hashlib
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -32,17 +33,33 @@ database.initialize_database()
 app = FastAPI(title="Interview Coach API", version="1.0.0")
 origins = [
     origin.strip()
-    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+    for origin in os.getenv(
+        "CORS_ORIGINS", "http://localhost:5173"
+    ).split(",")
     if origin.strip()
 ]
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
-SESSION_COOKIE = "interview_coach_session"
+
+@app.middleware("http")
+async def prevent_private_response_caching(
+    request: Request, call_next
+):
+    response = await call_next(request)
+
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+
+    return response
+
+
+BROWSER_TOKEN_PATTERN = re.compile(r"[0-9a-f]{64}")
 
 
 class SessionCreate(BaseModel):
@@ -71,34 +88,29 @@ def health() -> dict[str, str]:
         "configured_model": os.getenv("OPENAI_MODEL", ""),
     }
 
+def require_visitor(request: Request) -> str:
+    authorization = request.headers.get("Authorization", "")
+    scheme, _, token = authorization.partition(" ")
+
+    if (
+        scheme.lower() != "bearer"
+        or not BROWSER_TOKEN_PATTERN.fullmatch(token)
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="A valid browser session token is required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
 
 @app.get("/api/browser-session")
-def browser_session(request: Request, response: Response) -> dict[str, str]:
-    token = request.cookies.get(SESSION_COOKIE)
-    if token and database.get_browser_visitor(token):
-        return {"status": "ready"}
+def browser_session(
+    visitor_id: str = Depends(require_visitor)
+) -> dict[str, str]:
 
-    token = secrets.token_urlsafe(32)
-    database.create_browser_visitor(token)
-    secure = request.url.scheme == "https"
-    response.set_cookie(
-        SESSION_COOKIE,
-        token,
-        httponly=True,
-        secure=secure,
-        samesite="none" if secure else "lax",
-        max_age=60 * 60 * 24 * 365,
-        path="/",
-    )
     return {"status": "ready"}
-
-
-def require_visitor(request: Request) -> str:
-    token = request.cookies.get(SESSION_COOKIE)
-    visitor_id = database.get_browser_visitor(token) if token else None
-    if visitor_id is None:
-        raise HTTPException(status_code=401, detail="Browser session is missing. Reload the application.")
-    return visitor_id
 
 
 @app.get("/api/sessions")
