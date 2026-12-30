@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import remarkGfm from "remark-gfm";
+import CareerPlan from "./CareerPlan.jsx";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ||
   (import.meta.env.DEV ? "http://localhost:8000" : "");
@@ -24,6 +25,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL ||
 async function api(path, options = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
     headers: { "Content-Type": "application/json", ...options.headers },
+    credentials: "include",
     ...options,
   });
   if (!response.ok) {
@@ -44,6 +46,7 @@ function App() {
   const [roleDraft, setRoleDraft] = useState("");
   const [topic, setTopic] = useState("");
   const [mode, setMode] = useState("interview");
+  const [activeView, setActiveView] = useState("chat");
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [savingRole, setSavingRole] = useState(false);
@@ -53,6 +56,7 @@ function App() {
   const [deletingSessionId, setDeletingSessionId] = useState(null);
   const endRef = useRef(null);
   const inputRef = useRef(null);
+  const initialized = useRef(false);
 
   const refreshSessions = useCallback(async () => {
     const updatedSessions = await api("/api/sessions");
@@ -66,8 +70,11 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (initialized.current) return;
+    initialized.current = true;
     async function initialize() {
       try {
+        await api("/api/browser-session");
         const [allSessions, savedProfile] = await Promise.all([
           api("/api/sessions"),
           api("/api/profile"),
@@ -96,6 +103,7 @@ function App() {
   async function createSession() {
     setError("");
     try {
+      setActiveView("chat");
       const created = await api("/api/sessions", {
         method: "POST",
         body: JSON.stringify({}),
@@ -242,6 +250,7 @@ function App() {
     setError("");
     try {
       await api("/api/memory", { method: "DELETE" });
+      setActiveView("chat");
       setProfile({ target_role: "", topics: [], weak_areas: [] });
       setRoleDraft("");
       setTopic("");
@@ -267,6 +276,21 @@ function App() {
         </div>
 
         <button className="new-session" onClick={createSession}><Plus size={16} /> New session</button>
+
+        <nav className="feature-nav" aria-label="Application views">
+          <button
+            className={activeView === "chat" ? "active" : ""}
+            onClick={() => { setActiveView("chat"); setError(""); }}
+          >
+            <MessageSquare size={15} /><span>Interview coach</span>
+          </button>
+          <button
+            className={activeView === "career" ? "active" : ""}
+            onClick={() => { setActiveView("career"); setError(""); }}
+          >
+            <BriefcaseBusiness size={15} /><span>Career plan</span>
+          </button>
+        </nav>
 
         <section className="side-section">
           <div className="section-label"><span>YOUR SESSIONS</span><span className="count">{sessions.length}</span></div>
@@ -319,7 +343,7 @@ function App() {
 
       <main className="main-panel">
         <header className="topbar">
-          <div className="breadcrumb"><span>COACHING SPACE</span><span className="slash">/</span><strong>{session?.title || "Loading session"}</strong></div>
+          <div className="breadcrumb"><span>COACHING SPACE</span><span className="slash">/</span><strong>{activeView === "career" ? "Career plan" : session?.title || "Loading session"}</strong></div>
           <div className="top-actions">
             <button className="export-button" onClick={downloadTranscript}><ArrowDownToLine size={15} /><span>Download transcript</span></button>
             <div className="role-wrapper">
@@ -337,7 +361,17 @@ function App() {
           </div>
         </header>
 
-        <section className="conversation">
+        {activeView === "career" && error && (
+          <div className="error-banner global-error" role="alert">
+            <span>{error}</span><button onClick={() => setError("")} aria-label="Dismiss error"><X size={15} /></button>
+          </div>
+        )}
+
+        {activeView === "career" ? (
+          <section className="conversation career-scroll">
+            <CareerPlan api={api} profile={profile} onError={setError} />
+          </section>
+        ) : <section className="conversation">
           {!messages.length ? (
             <div className="welcome">
               <div className="welcome-icon"><Sparkles size={20} /></div>
@@ -358,8 +392,9 @@ function App() {
             </div>
           )}
         </section>
+        }
 
-        <footer className="composer-wrap">
+        {activeView === "chat" && <footer className="composer-wrap">
           {error && <div className="error-banner" role="alert"><span>{error}</span><button onClick={() => setError("")} aria-label="Dismiss error"><X size={15} /></button></div>}
           <div className="composer-meta">
             <div className="mode-toggle" aria-label="Coaching mode">
@@ -384,7 +419,7 @@ function App() {
             </button>
           </form>
           <div className="composer-hint">Press <kbd>Enter</kbd> to send <span>·</span> <kbd>Shift + Enter</kbd> for a new line</div>
-        </footer>
+        </footer>}
       </main>
     </div>
   );

@@ -1,0 +1,101 @@
+[
+  {
+    "id": "react_learn",
+    "title": "React Learn",
+    "provider": "React",
+    "level": "Beginner to intermediate",
+    "hours": null,
+    "cost": "Free",
+    "link": "https://react.dev/learn",
+    "skills": ["react", "frontend", "javascript", "web"],
+    "prerequisites": ["javascript"]
+  },
+  {
+    "id": "javascript_guide",
+    "title": "JavaScript Guide",
+    "provider": "MDN Web Docs",
+    "level": "Beginner to advanced",
+    "hours": null,
+    "cost": "Free",
+    "link": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+    "skills": ["javascript", "frontend", "web"],
+    "prerequisites": []
+  },
+  {
+    "id": "sqlbolt",
+    "title": "Interactive SQL Lessons",
+    "provider": "SQLBolt",
+    "level": "Beginner",
+    "hours": null,
+    "cost": "Free",
+    "link": "https://sqlbolt.com/",
+    "skills": ["sql", "database", "data", "backend"],
+    "prerequisites": []
+  },
+  {
+    "id": "system_design_primer",
+    "title": "System Design Primer",
+    "provider": "GitHub",
+    "level": "Intermediate to advanced",
+    "hours": null,
+    "cost": "Free",
+    "link": "https://github.com/donnemartin/system-design-primer",
+    "skills": ["system design", "architecture", "backend", "scalability"],
+    "prerequisites": []
+  },
+  {
+    "id": "google_ml_crash_course",
+    "title": "Machine Learning Crash Course",
+    "provider": "Google",
+    "level": "Intermediate",
+    "hours": 15,
+    "cost": "Free",
+    "link": "https://developers.google.com/machine-learning/crash-course",
+    "skills": ["machine learning", "ml", "ai", "data"],
+    "prerequisites": []
+  },
+  {
+    "id": "meta_frontend",
+    "title": "Meta Front-End Developer Professional Certificate",
+    "provider": "Coursera",
+    "level": "Beginner",
+    "hours": null,
+    "cost": "Paid",
+    "link": "https://www.coursera.org/professional-certificates/meta-front-end-developer",
+    "skills": ["frontend", "react", "javascript", "web"],
+    "prerequisites": ["javascript"]
+  },
+  {
+    "id": "google_data_analytics",
+    "title": "Google Data Analytics Professional Certificate",
+    "provider": "Coursera",
+    "level": "Beginner",
+    "hours": null,
+    "cost": "Paid",
+    "link": "https://www.coursera.org/professional-certificates/google-data-analytics",
+    "skills": ["data", "sql", "analytics"],
+    "prerequisites": []
+  },
+  {
+    "id": "machine_learning_specialization",
+    "title": "Machine Learning Specialization",
+    "provider": "Coursera",
+    "level": "Beginner",
+    "hours": null,
+    "cost": "Paid",
+    "link": "https://www.coursera.org/specializations/machine-learning-introduction",
+    "skills": ["machine learning", "ml", "ai", "data"],
+    "prerequisites": []
+  },
+  {
+    "id": "ibm_devops",
+    "title": "IBM DevOps and Software Engineering Professional Certificate",
+    "provider": "Coursera",
+    "level": "Beginner to intermediate",
+    "hours": null,
+    "cost": "Paid",
+    "link": "https://www.coursera.org/professional-certificates/devops-and-software-engineering",
+    "skills": ["devops", "software engineering", "cloud", "backend"],
+    "prerequisites": []
+  }
+]
